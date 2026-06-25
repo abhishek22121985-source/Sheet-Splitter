@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0F4D4A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Sheet Splitter</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="manifest" href='data:application/manifest+json,{"name":"Sheet Toolkit","short_name":"Sheets","display":"standalone","start_url":".","background_color":"%23F4EFE6","theme_color":"%230F4D4A","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 192 192%22><rect width=%22192%22 height=%22192%22 fill=%22%230F4D4A%22/><text x=%2296%22 y=%22125%22 font-family=%22serif%22 font-size=%22110%22 font-weight=%22600%22 fill=%22%23F4EFE6%22 text-anchor=%22middle%22>S</text></svg>","sizes":"192x192","type":"image/svg+xml"}]}'>
+
+<style>
+:root {
+  --bg: #F4EFE6;
+  --surface: #FAF7F0;
+  --surface-2: #EDE6D6;
+  --ink: #1F2421;
+  --ink-soft: #3A413C;
+  --mute: #6B6258;
+  --accent: #0F4D4A;
+  --accent-soft: #1F6E6A;
+  --accent-tint: #E0EAE7;
+  --danger: #B8513F;
+  --warn: #8B5E00;
+  --border: #D9D0BE;
+  --border-strong: #A8987E;
+  --shadow: 0 1px 0 rgba(31,36,33,0.06), 0 8px 24px -12px rgba(31,36,33,0.18);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(15,77,74,0.05), transparent),
+    radial-gradient(ellipse 60% 40% at 90% 90%, rgba(184,81,63,0.04), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 18px 120px;
+  padding-top: max(24px, env(safe-area-inset-top));
+}
+
+/* ---------- Header ---------- */
+header { margin-bottom: 22px; }
+.brand {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: 'Fraunces', serif;
+  font-variation-settings: 'opsz' 144, 'SOFT' 100;
+  font-weight: 600;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1;
+}
+.brand .dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  transform: translateY(-4px);
+}
+.brand em {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+.tagline {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
+  letter-spacing: 0.01em;
+  max-width: 46ch;
+}
+
+/* ---------- Mode tabs ---------- */
+.mode-tabs {
+  display: flex;
+  margin: 20px 0 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: var(--shadow);
+}
+.mode-tab {
+  flex: 1;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+.mode-tab.active {
+  background: var(--accent);
+  color: var(--surface);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.08), 0 2px 6px -2px rgba(15,77,74,0.3);
+}
+
+/* ---------- Steps indicator ---------- */
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mute);
+}
+.steps .step {
+  flex: 1;
+  padding: 8px 0;
+  border-top: 2px solid var(--border);
+  transition: all 0.25s;
+}
+.steps .step.active { border-top-color: var(--accent); color: var(--accent); }
+.steps .step.done { border-top-color: var(--accent-soft); color: var(--accent-soft); }
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-family: 'Fraunces', serif;
+  font-variation-settings: 'opsz' 36;
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.card .desc {
+  font-size: 13.5px;
+  color: var(--mute);
+  margin-bottom: 18px;
+  max-width: 48ch;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.01em;
+  touch-action: manipulation;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--surface);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.1), 0 4px 12px -4px rgba(15,77,74,0.4);
+}
+.btn-primary:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,0.1); }
+.btn-primary:disabled { background: var(--border-strong); cursor: not-allowed; box-shadow: none; }
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+}
+.btn-secondary:active { background: var(--surface-2); }
+.btn-ghost {
+  background: transparent;
+  color: var(--accent);
+  padding: 10px 12px;
+}
+.btn-ghost:active { color: var(--accent-soft); }
+.btn-block { width: 100%; }
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- File picker ---------- */
+.dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 36px 20px;
+  text-align: center;
+  background: var(--surface);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.dropzone:active, .dropzone.drag {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+}
+.dropzone .icon {
+  font-family: 'Fraunces', serif;
+  font-size: 48px;
+  font-style: italic;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 14px;
+  font-variation-settings: 'opsz' 144;
+}
+.dropzone .main-label {
+  font-family: 'Fraunces', serif;
+  font-size: 18px;
+  font-variation-settings: 'opsz' 36;
+  font-weight: 500;
+  color: var(--ink);
+}
+.dropzone .sub-label {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 4px;
+}
+input[type="file"] { display: none; }
+
+/* ---------- File chip ---------- */
+.file-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.file-chip .filename {
+  flex: 1;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-chip .sheets-count {
+  color: var(--mute);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Sheet grid (cell picker) ---------- */
+.grid-shell {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface);
+}
+.grid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mute);
+}
+.grid-toolbar .sheet-select {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--ink);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 4px 0;
+}
+.grid-wrap {
+  max-height: 360px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.grid-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+.grid-table th, .grid-table td {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  margin: 0;
+  background: var(--surface);
+}
+.grid-table th {
+  position: sticky;
+  background: var(--surface-2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 10px;
+  color: var(--mute);
+  letter-spacing: 0.04em;
+  z-index: 2;
+}
+.grid-table thead th { top: 0; z-index: 3; }
+.grid-table tbody th { left: 0; min-width: 32px; text-align: center; }
+.grid-table thead th:first-child { left: 0; z-index: 4; min-width: 32px; }
+.grid-table td {
+  min-width: 84px;
+  max-width: 84px;
+  height: 28px;
+  padding: 0 6px;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.grid-table td:active { background: var(--accent-tint); }
+.grid-table td.selected {
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.grid-table td.empty { color: var(--border-strong); font-style: italic; }
+
+/* ---------- Selected cell display ---------- */
+.selected-bar {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--radius-sm);
+}
+.selected-bar.empty {
+  background: var(--surface);
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+.selected-bar .label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.selected-bar.empty .label { color: var(--mute); }
+.selected-bar .value {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.selected-bar .addr {
+  font-weight: 600;
+  color: var(--accent);
+}
+.selected-bar .preview-val {
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+/* ---------- Manual entry ---------- */
+.manual-entry {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--mute);
+}
+.manual-entry input {
+  flex: 1;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-transform: uppercase;
+}
+.manual-entry input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+/* ---------- Filename / sheet preview list ---------- */
+.fname-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--surface);
+}
+.fname-list li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.fname-list li:last-child { border-bottom: none; }
+.fname-list .idx {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--mute);
+  min-width: 24px;
+}
+.fname-list .src {
+  color: var(--mute);
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.fname-list .name {
+  flex: 1;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  word-break: break-all;
+  color: var(--ink);
+}
+.fname-list .name.fallback {
+  color: var(--danger);
+  font-style: italic;
+}
+
+/* ---------- Merge file list ---------- */
+.merge-files-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.merge-files-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.merge-files-list li:last-child { border-bottom: none; }
+.merge-files-list .file-info { flex: 1; min-width: 0; }
+.merge-files-list .file-info .fn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.merge-files-list .file-info .meta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+.merge-files-list .remove-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--mute);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.merge-files-list .remove-btn:active { color: var(--danger); border-color: var(--danger); }
+
+.text-input {
+  width: 100%;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+.text-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.text-input-label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mute);
+  margin-bottom: 6px;
+}
+
+/* ---------- Progress ---------- */
+.progress-shell {
+  margin: 24px 0 12px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+  width: 0%;
+  transition: width 0.3s ease;
+}
+.progress-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--mute);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Result ---------- */
+.result-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-soft));
+  color: var(--surface);
+  border-radius: var(--radius);
+}
+.result-summary .big-num {
+  font-family: 'Fraunces', serif;
+  font-variation-settings: 'opsz' 144;
+  font-weight: 600;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.result-summary .label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+.result-summary .sub {
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+/* ---------- Error / Warning ---------- */
+.error-banner {
+  background: rgba(184,81,63,0.08);
+  border-left: 3px solid var(--danger);
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+}
+.error-banner strong { color: var(--danger); }
+.warn-banner {
+  background: rgba(139,94,0,0.08);
+  border-left: 3px solid var(--warn);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Footer ---------- */
+.foot {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--mute);
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      Sheet<em>Toolkit</em>
+    </div>
+    <div class="tagline" id="mode-tagline">Split a workbook into separate files by any cell value, or combine multiple workbooks into one.</div>
+  </header>
+
+  <div class="mode-tabs" role="tablist">
+    <button class="mode-tab active" data-mode="split">Split workbook</button>
+    <button class="mode-tab" data-mode="merge">Combine workbooks</button>
+  </div>
+
+  <nav class="steps" aria-label="Progress" id="steps-bar"></nav>
+
+  <!-- =================== SPLIT: STEP 1 (Upload) =================== -->
+  <section class="card" data-mode="split" data-screen="upload">
+    <h2>Choose a workbook</h2>
+    <p class="desc">An <code>.xlsx</code> file containing multiple sheets, each in the same form-style layout.</p>
+    <div id="split-dropzone" class="dropzone" role="button" tabindex="0">
+      <div class="icon">↑</div>
+      <div class="main-label">Tap to choose file</div>
+      <div class="sub-label">or drag &amp; drop an .xlsx workbook</div>
+    </div>
+    <input type="file" id="split-file-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+  </section>
+
+  <!-- =================== SPLIT: STEP 2 (Pick) =================== -->
+  <section class="card hidden" data-mode="split" data-screen="pick">
+    <h2>Tap the cell that names each file</h2>
+    <p class="desc">The value in this cell — read from every sheet — becomes that sheet's output filename.</p>
+    <div id="file-chip" class="file-chip"></div>
+    <div class="grid-shell">
+      <div class="grid-toolbar">
+        <span>Preview</span>
+        <select id="sheet-select" class="sheet-select"></select>
+      </div>
+      <div class="grid-wrap">
+        <table class="grid-table" id="grid-table"></table>
+      </div>
+    </div>
+    <div id="selected-bar" class="selected-bar empty">
+      <div class="label">No cell selected</div>
+      <div class="value">Tap a cell in the grid above, or type an address below.</div>
+    </div>
+    <div class="manual-entry">
+      <label for="addr-input">Cell:</label>
+      <input id="addr-input" type="text" placeholder="e.g., D10" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn-ghost btn" id="addr-apply">Use</button>
+    </div>
+    <div class="btn-group" style="margin-top: 22px;">
+      <button class="btn btn-secondary" id="back-to-upload">Back</button>
+      <button class="btn btn-primary" id="to-confirm" disabled style="flex:1;">Continue</button>
+    </div>
+  </section>
+
+  <!-- =================== SPLIT: STEP 3 (Confirm) =================== -->
+  <section class="card hidden" data-mode="split" data-screen="confirm">
+    <h2>Confirm output</h2>
+    <p class="desc">Each sheet will become its own <code>.xlsx</code> file with original formatting preserved.</p>
+    <div id="confirm-summary" class="file-chip"></div>
+    <ul id="fname-list" class="fname-list"></ul>
+    <div id="error-area"></div>
+    <div class="btn-group" style="margin-top: 22px;">
+      <button class="btn btn-secondary" id="back-to-pick">Back</button>
+      <button class="btn btn-primary" id="generate-split-btn" style="flex:1;">Generate zip</button>
+    </div>
+    <div class="progress-shell hidden" id="split-progress-shell">
+      <div class="progress-bar" id="split-progress-bar"></div>
+    </div>
+    <div class="progress-label hidden" id="split-progress-label"></div>
+  </section>
+
+  <!-- =================== MERGE: STEP 1 (Files) =================== -->
+  <section class="card hidden" data-mode="merge" data-screen="upload">
+    <h2>Choose workbooks to combine</h2>
+    <p class="desc">Select two or more <code>.xlsx</code> files. All their sheets will be gathered into one workbook, preserving each sheet's original formatting.</p>
+    <div id="merge-dropzone" class="dropzone" role="button" tabindex="0">
+      <div class="icon">+</div>
+      <div class="main-label">Tap to choose files</div>
+      <div class="sub-label">or drag &amp; drop multiple .xlsx files</div>
+    </div>
+    <input type="file" id="merge-file-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+    <div id="merge-files-area" class="hidden" style="margin-top: 18px;">
+      <ul id="merge-files-list" class="merge-files-list"></ul>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="merge-add-more">Add more</button>
+        <button class="btn btn-primary" id="merge-to-review" style="flex:1;">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== MERGE: STEP 2 (Review) =================== -->
+  <section class="card hidden" data-mode="merge" data-screen="review">
+    <h2>Review the merged sheets</h2>
+    <p class="desc">Sheet names from different workbooks that collide will be auto-renamed (e.g., <code>Sheet1</code> &rarr; <code>Sheet1 (2)</code>).</p>
+    <div id="merge-summary-chip" class="file-chip"></div>
+    <ul id="merge-sheet-list" class="fname-list"></ul>
+    <div id="merge-warnings" style="margin-top: 14px;"></div>
+    <div style="margin-top: 18px;">
+      <label class="text-input-label" for="merge-out-name">Output filename</label>
+      <input id="merge-out-name" class="text-input" type="text" placeholder="combined.xlsx" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="btn-group" style="margin-top: 22px;">
+      <button class="btn btn-secondary" id="back-to-merge-upload">Back</button>
+      <button class="btn btn-primary" id="generate-merge-btn" style="flex:1;">Generate workbook</button>
+    </div>
+    <div class="progress-shell hidden" id="merge-progress-shell">
+      <div class="progress-bar" id="merge-progress-bar"></div>
+    </div>
+    <div class="progress-label hidden" id="merge-progress-label"></div>
+  </section>
+
+  <!-- =================== SHARED: DONE =================== -->
+  <section class="card hidden" data-screen="done">
+    <div class="result-summary">
+      <div><div class="big-num" id="result-count">0</div></div>
+      <div>
+        <div class="label" id="result-label">Files generated</div>
+        <div class="sub" id="result-fileinfo">file</div>
+      </div>
+    </div>
+    <p class="desc" id="done-desc">Share the file via Gmail (or any installed app) using your phone's share sheet, or save to your device.</p>
+    <div class="btn-group" style="flex-direction: column;">
+      <button class="btn btn-primary btn-block" id="share-btn">Share via email</button>
+      <button class="btn btn-secondary btn-block" id="download-btn">Download</button>
+      <button class="btn btn-ghost btn-block" id="restart-btn">Start over</button>
+    </div>
+    <div id="share-note" class="progress-label" style="margin-top:14px;"></div>
+  </section>
+
+  <div class="foot">
+    <div style="font-family: 'Fraunces', serif; font-style: italic; font-size: 13px; color: var(--ink-soft); letter-spacing: 0; text-transform: none; margin-bottom: 6px;">Created by Abhishek Shrivastava</div>
+    SheetToolkit · runs entirely on your device
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+'use strict';
+
+/* =====================================================================
+ * STATE
+ * ===================================================================== */
+const state = {
+  mode: 'split', // 'split' | 'merge'
+  // split
+  file: null,
+  arrayBuffer: null,
+  workbook: null,
+  sheetNames: [],
+  previewSheetIdx: 0,
+  selectedAddr: null,
+  // merge
+  mergeFiles: [],   // Array<File>
+  mergePreview: [], // Array<{file: File, sheets: string[]}>
+  // shared output
+  outputBlob: null,
+  outputName: 'output.xlsx',
+  outputMimeType: '',
+};
+
+const NS = {
+  MAIN: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+  R:    'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  RELS: 'http://schemas.openxmlformats.org/package/2006/relationships',
+  CT:   'http://schemas.openxmlformats.org/package/2006/content-types',
+};
+const REL_TYPE = {
+  WORKSHEET: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet',
+  STYLES:    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles',
+  THEME:     'http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme',
+  OFFICE:    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument',
+};
+
+const STEP_LABELS = {
+  split: ['Upload', 'Pick cell', 'Generate', 'Share'],
+  merge: ['Choose files', 'Review', 'Generate', 'Share'],
+};
+
+/* =====================================================================
+ * UTIL
+ * ===================================================================== */
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+function bytesFmt(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function colLetter(n) {
+  let s = ''; n = n + 1;
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function sanitizeFilename(raw, fallback) {
+  if (raw === null || raw === undefined) return { name: fallback, fallback: true };
+  let str = String(raw).trim();
+  if (!str) return { name: fallback, fallback: true };
+  str = str.replace(/[\\\/\:\*\?\"\<\>\|\x00-\x1F]/g, ' ');
+  str = str.replace(/\s+/g, ' ').trim();
+  if (!str) return { name: fallback, fallback: true };
+  return { name: str.substring(0, 100), fallback: false };
+}
+
+function dedupeNames(items) {
+  const seen = new Map();
+  return items.map(it => {
+    const base = it.name;
+    const count = (seen.get(base) || 0) + 1;
+    seen.set(base, count);
+    return { ...it, name: count === 1 ? base : `${base} (${count})` };
+  });
+}
+
+/* =====================================================================
+ * UI: mode / steps / screens
+ * ===================================================================== */
+function setMode(mode) {
+  state.mode = mode;
+  $$('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  $('#mode-tagline').textContent = mode === 'split'
+    ? 'Split a multi-sheet workbook into separate files, named by any cell value.'
+    : 'Combine multiple Excel workbooks into a single multi-sheet workbook.';
+  renderSteps(mode === 'split' ? 'upload' : 'upload');
+  // Hide all mode-specific SCREENS (not the tab buttons themselves)
+  $$('[data-mode][data-screen]').forEach(el => el.classList.add('hidden'));
+  $$(`[data-mode="${mode}"][data-screen="upload"]`).forEach(el => el.classList.remove('hidden'));
+  $('[data-screen="done"]').classList.add('hidden');
+  resetState();
+}
+
+function renderSteps(currentScreen) {
+  const labels = STEP_LABELS[state.mode];
+  const screenIdx = {
+    upload: 0, pick: 1, review: 1, confirm: 2, done: 3
+  }[currentScreen] ?? 0;
+  $('#steps-bar').innerHTML = labels.map((label, i) => {
+    let cls = 'step';
+    if (i < screenIdx) cls += ' done';
+    else if (i === screenIdx) cls += ' active';
+    return `<div class="${cls}">${i + 1} · ${label}</div>`;
+  }).join('');
+}
+
+function showScreen(screen) {
+  // Hide all
+  $$('[data-screen]').forEach(el => el.classList.add('hidden'));
+  // Show the matching one for current mode (or done which is shared)
+  if (screen === 'done') {
+    $('[data-screen="done"]').classList.remove('hidden');
+  } else {
+    const target = document.querySelector(`[data-mode="${state.mode}"][data-screen="${screen}"]`);
+    if (target) target.classList.remove('hidden');
+  }
+  renderSteps(screen);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetState() {
+  state.file = null;
+  state.arrayBuffer = null;
+  state.workbook = null;
+  state.sheetNames = [];
+  state.previewSheetIdx = 0;
+  state.selectedAddr = null;
+  state.mergeFiles = [];
+  state.mergePreview = [];
+  state.outputBlob = null;
+  $('#split-file-input').value = '';
+  $('#merge-file-input').value = '';
+  $('#merge-files-area').classList.add('hidden');
+}
+
+/* =====================================================================
+ * SPLIT MODE
+ * ===================================================================== */
+
+async function splitHandleFile(file) {
+  if (!file) return;
+  if (!/\.xlsx$/i.test(file.name)) {
+    alert('Please upload a .xlsx file (older .xls is not supported).');
+    return;
+  }
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array', cellStyles: false });
+    if (!wb.SheetNames || wb.SheetNames.length === 0) {
+      alert('Workbook contains no sheets.'); return;
+    }
+    state.file = file;
+    state.arrayBuffer = buf;
+    state.workbook = wb;
+    state.sheetNames = wb.SheetNames.slice();
+    state.previewSheetIdx = 0;
+    state.selectedAddr = null;
+    splitPopulatePickStep();
+    showScreen('pick');
+  } catch (err) {
+    console.error(err);
+    alert('Could not read this workbook.\n\n' + err.message);
+  }
+}
+
+function splitPopulatePickStep() {
+  $('#file-chip').innerHTML = `
+    <span class="filename">${escapeHtml(state.file.name)}</span>
+    <span class="sheets-count">${state.sheetNames.length} sheets · ${bytesFmt(state.file.size)}</span>
+  `;
+  const sel = $('#sheet-select');
+  sel.innerHTML = state.sheetNames.map((n, i) =>
+    `<option value="${i}">${i + 1}. ${escapeHtml(n)}</option>`
+  ).join('');
+  sel.value = state.previewSheetIdx;
+  splitRenderGrid();
+  splitUpdateSelectedBar();
+  $('#to-confirm').disabled = true;
+}
+
+function splitRenderGrid() {
+  const sheet = state.workbook.Sheets[state.sheetNames[state.previewSheetIdx]];
+  const ref = sheet['!ref'] || 'A1:A1';
+  const range = XLSX.utils.decode_range(ref);
+  const maxRows = Math.min(range.e.r + 1, 40);
+  const maxCols = Math.min(range.e.c + 1, 20);
+
+  let html = '<thead><tr><th></th>';
+  for (let c = 0; c < maxCols; c++) html += `<th>${colLetter(c)}</th>`;
+  html += '</tr></thead><tbody>';
+  for (let r = 0; r < maxRows; r++) {
+    html += `<tr><th>${r + 1}</th>`;
+    for (let c = 0; c < maxCols; c++) {
+      const addr = colLetter(c) + (r + 1);
+      const cell = sheet[addr];
+      const v = cell ? (cell.w !== undefined ? cell.w : (cell.v !== undefined ? cell.v : '')) : '';
+      const isSelected = state.selectedAddr === addr ? ' selected' : '';
+      const isEmpty = v === '' ? ' empty' : '';
+      const display = v === '' ? '·' : escapeHtml(v);
+      html += `<td class="${isSelected}${isEmpty}" data-addr="${addr}" title="${addr}: ${escapeHtml(String(v))}">${display}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  $('#grid-table').innerHTML = html;
+}
+
+function splitUpdateSelectedBar() {
+  const bar = $('#selected-bar');
+  if (!state.selectedAddr) {
+    bar.classList.add('empty');
+    bar.innerHTML = `<div class="label">No cell selected</div><div class="value">Tap a cell in the grid above, or type an address below.</div>`;
+    $('#to-confirm').disabled = true; return;
+  }
+  bar.classList.remove('empty');
+  const sheet = state.workbook.Sheets[state.sheetNames[state.previewSheetIdx]];
+  const cell = sheet[state.selectedAddr];
+  const v = cell ? (cell.w !== undefined ? cell.w : (cell.v !== undefined ? cell.v : '')) : '';
+  bar.innerHTML = `
+    <div class="label">Cell selected</div>
+    <div class="value">
+      <span class="addr">${state.selectedAddr}</span>
+      <span class="preview-val">${v === '' ? '(empty in this sheet)' : escapeHtml(String(v))}</span>
+    </div>`;
+  $('#to-confirm').disabled = false;
+}
+
+function splitSelectAddr(addr) {
+  if (!/^[A-Z]+[1-9][0-9]*$/.test(addr)) return false;
+  state.selectedAddr = addr;
+  splitRenderGrid();
+  splitUpdateSelectedBar();
+  return true;
+}
+
+function splitComputeFilenames() {
+  const items = state.sheetNames.map((sn, i) => {
+    const sheet = state.workbook.Sheets[sn];
+    const cell = sheet[state.selectedAddr];
+    const raw = cell ? (cell.w !== undefined ? cell.w : cell.v) : null;
+    const fallback = `Sheet_${String(i + 1).padStart(2, '0')}`;
+    return sanitizeFilename(raw, fallback);
+  });
+  return dedupeNames(items);
+}
+
+function splitPopulateConfirmStep() {
+  const items = splitComputeFilenames();
+  const fb = items.filter(i => i.fallback).length;
+  $('#confirm-summary').innerHTML = `
+    <span class="filename">Cell ${state.selectedAddr}  →  filename</span>
+    <span class="sheets-count">${items.length} files${fb ? ` · ${fb} fallback` : ''}</span>
+  `;
+  $('#fname-list').innerHTML = items.map((it, i) => `
+    <li>
+      <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+      <div style="flex:1;">
+        <div class="src">${escapeHtml(state.sheetNames[i])}</div>
+        <div class="name ${it.fallback ? 'fallback' : ''}">${escapeHtml(it.name)}.xlsx</div>
+      </div>
+    </li>`).join('');
+  $('#error-area').innerHTML = fb > 0
+    ? `<div class="error-banner"><strong>Heads up:</strong> ${fb} sheet${fb > 1 ? 's have' : ' has'} an empty value at cell ${state.selectedAddr}. The sheet name is used as a fallback.</div>`
+    : '';
+}
+
+/* ----- Split: ZIP-level single-sheet extraction ----- */
+async function extractSheetAsXlsx(originalBuffer, sheetIndex) {
+  const zip = await JSZip.loadAsync(originalBuffer);
+  const workbookXml = await zip.file('xl/workbook.xml').async('string');
+  const workbookRelsXml = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const contentTypesXml = await zip.file('[Content_Types].xml').async('string');
+
+  const parser = new DOMParser();
+  const wbDoc = parser.parseFromString(workbookXml, 'application/xml');
+  const relsDoc = parser.parseFromString(workbookRelsXml, 'application/xml');
+  const ctDoc = parser.parseFromString(contentTypesXml, 'application/xml');
+
+  const sheetElems = Array.from(wbDoc.getElementsByTagName('sheet'));
+  if (sheetIndex >= sheetElems.length) throw new Error('Sheet index out of range');
+  const targetSheet = sheetElems[sheetIndex];
+
+  const getRid = (el) =>
+    el.getAttribute('r:id') ||
+    el.getAttributeNS(NS.R, 'id') || '';
+  const targetRid = getRid(targetSheet);
+
+  const relsElems = Array.from(relsDoc.getElementsByTagName('Relationship'));
+  const targetRel = relsElems.find(r => r.getAttribute('Id') === targetRid);
+  if (!targetRel) throw new Error('Target sheet relationship not found');
+
+  let targetTarget = targetRel.getAttribute('Target');
+  if (targetTarget.startsWith('/')) targetTarget = targetTarget.replace(/^\//, '');
+  else targetTarget = 'xl/' + targetTarget.replace(/^\.\//, '');
+  const targetSheetPath = targetTarget;
+  const targetBase = targetSheetPath.split('/').pop();
+  const targetRelsPath = `xl/worksheets/_rels/${targetBase}.rels`;
+
+  sheetElems.forEach(s => { if (s !== targetSheet) s.parentNode.removeChild(s); });
+
+  relsElems.forEach(r => {
+    const type = r.getAttribute('Type') || '';
+    if (type === REL_TYPE.WORKSHEET && r !== targetRel) r.parentNode.removeChild(r);
+    if (type.endsWith('/calcChain')) r.parentNode.removeChild(r);
+  });
+
+  const overrideElems = Array.from(ctDoc.getElementsByTagName('Override'));
+  overrideElems.forEach(o => {
+    const partName = o.getAttribute('PartName') || '';
+    if (partName.startsWith('/xl/worksheets/sheet') && partName.endsWith('.xml')) {
+      if (partName !== '/' + targetSheetPath) o.parentNode.removeChild(o);
+    }
+    if (partName === '/xl/calcChain.xml') o.parentNode.removeChild(o);
+  });
+
+  const newZip = new JSZip();
+  const serializer = new XMLSerializer();
+  const updatedWorkbookXml = serializer.serializeToString(wbDoc);
+  const updatedRelsXml = serializer.serializeToString(relsDoc);
+  const updatedContentTypesXml = serializer.serializeToString(ctDoc);
+
+  for (const path of Object.keys(zip.files)) {
+    const fileObj = zip.files[path];
+    if (fileObj.dir) continue;
+    if (path.startsWith('xl/worksheets/sheet') && path.endsWith('.xml') && path !== targetSheetPath) continue;
+    if (path.startsWith('xl/worksheets/_rels/') && path !== targetRelsPath) continue;
+    if (path === 'xl/calcChain.xml') continue;
+
+    if (path === 'xl/workbook.xml') newZip.file(path, updatedWorkbookXml);
+    else if (path === 'xl/_rels/workbook.xml.rels') newZip.file(path, updatedRelsXml);
+    else if (path === '[Content_Types].xml') newZip.file(path, updatedContentTypesXml);
+    else newZip.file(path, await fileObj.async('uint8array'));
+  }
+
+  return await newZip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 }
+  });
+}
+
+async function splitGenerate() {
+  const items = splitComputeFilenames();
+  const total = items.length;
+
+  $('#generate-split-btn').disabled = true;
+  $('#back-to-pick').disabled = true;
+  $('#split-progress-shell').classList.remove('hidden');
+  $('#split-progress-label').classList.remove('hidden');
+
+  const outerZip = new JSZip();
+  const errors = [];
+
+  for (let i = 0; i < total; i++) {
+    try {
+      const blob = await extractSheetAsXlsx(state.arrayBuffer, i);
+      const arrBuf = await blob.arrayBuffer();
+      outerZip.file(`${items[i].name}.xlsx`, arrBuf);
+    } catch (err) {
+      console.error('Failed on sheet', i, err);
+      errors.push({ sheet: state.sheetNames[i], msg: err.message });
+    }
+    const pct = Math.round(((i + 1) / total) * 100);
+    $('#split-progress-bar').style.width = pct + '%';
+    $('#split-progress-label').textContent = `Processing  ${i + 1} / ${total}`;
+    await new Promise(r => setTimeout(r, 20));
+  }
+
+  $('#split-progress-label').textContent = 'Bundling zip...';
+  const baseName = state.file.name.replace(/\.xlsx$/i, '');
+  state.outputName = `${baseName}-split.zip`;
+  state.outputMimeType = 'application/zip';
+  state.outputBlob = await outerZip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/zip',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 }
+  });
+
+  populateDoneStep({
+    count: total - errors.length,
+    label: 'Files generated',
+    desc: 'Share the zip via Gmail (or any app) using your phone\u2019s share sheet.',
+    extra: errors.length ? `${errors.length} sheet(s) failed` : ''
+  });
+  showScreen('done');
+
+  $('#generate-split-btn').disabled = false;
+  $('#back-to-pick').disabled = false;
+  $('#split-progress-shell').classList.add('hidden');
+  $('#split-progress-label').classList.add('hidden');
+  $('#split-progress-bar').style.width = '0%';
+}
+
+/* =====================================================================
+ * MERGE MODE
+ * ===================================================================== */
+
+function parseXml(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('XML parse error');
+  return doc;
+}
+
+function serializeXml(doc) {
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+         new XMLSerializer().serializeToString(doc.documentElement);
+}
+
+async function loadSharedStringsFromZip(zip) {
+  const file = zip.file('xl/sharedStrings.xml');
+  if (!file) return [];
+  const xml = await file.async('string');
+  const doc = parseXml(xml);
+  const siElems = doc.getElementsByTagName('si');
+  const result = [];
+  for (let i = 0; i < siElems.length; i++) {
+    const si = siElems[i];
+    const directTs = Array.from(si.children).filter(c => c.localName === 't');
+    if (directTs.length > 0) {
+      result.push(directTs.map(t => t.textContent || '').join(''));
+    } else {
+      const rs = Array.from(si.children).filter(c => c.localName === 'r');
+      const parts = [];
+      for (const r of rs) {
+        const t = Array.from(r.children).find(c => c.localName === 't');
+        if (t) parts.push(t.textContent || '');
+      }
+      result.push(parts.join(''));
+    }
+  }
+  return result;
+}
+
+async function listSheetsInZip(zip) {
+  const wbXml = await zip.file('xl/workbook.xml').async('string');
+  const relsXml = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const wbDoc = parseXml(wbXml);
+  const relsDoc = parseXml(relsXml);
+
+  const relById = {};
+  for (const r of Array.from(relsDoc.getElementsByTagName('Relationship'))) {
+    relById[r.getAttribute('Id')] = r.getAttribute('Target');
+  }
+  const result = [];
+  for (const s of Array.from(wbDoc.getElementsByTagName('sheet'))) {
+    const rid = s.getAttribute('r:id') || s.getAttributeNS(NS.R, 'id');
+    const target = relById[rid];
+    if (!target) continue;
+    let path;
+    if (target.startsWith('/')) path = target.replace(/^\//, '');
+    else path = 'xl/' + target.replace(/^\.\//, '');
+    result.push({ name: s.getAttribute('name'), path });
+  }
+  return result;
+}
+
+function countChildren(doc, tagName) {
+  const elems = doc.getElementsByTagName(tagName);
+  if (!elems.length) return 0;
+  return elems[0].children.length;
+}
+
+function appendStyles(baseDoc, inputDoc) {
+  const offsets = {
+    font: countChildren(baseDoc, 'fonts'),
+    fill: countChildren(baseDoc, 'fills'),
+    border: countChildren(baseDoc, 'borders'),
+    cellXf: countChildren(baseDoc, 'cellXfs'),
+    numFmt: {}
+  };
+
+  // numFmts (IDs not positions)
+  let baseNumFmts = baseDoc.getElementsByTagName('numFmts')[0];
+  const inputNumFmts = inputDoc.getElementsByTagName('numFmts')[0];
+  if (inputNumFmts) {
+    if (!baseNumFmts) {
+      baseNumFmts = baseDoc.createElementNS(NS.MAIN, 'numFmts');
+      baseDoc.documentElement.insertBefore(baseNumFmts, baseDoc.documentElement.firstChild);
+    }
+    const baseIds = new Set();
+    for (const nf of Array.from(baseNumFmts.children)) baseIds.add(nf.getAttribute('numFmtId'));
+    const baseIdNums = [...baseIds].map(Number).filter(n => !isNaN(n));
+    let nextCustomId = Math.max(...baseIdNums, 163) + 1;
+    for (const nf of Array.from(inputNumFmts.children)) {
+      const oldId = nf.getAttribute('numFmtId');
+      if (baseIds.has(oldId)) {
+        const newId = String(nextCustomId++);
+        offsets.numFmt[oldId] = newId;
+        const newNf = baseDoc.importNode(nf, true);
+        newNf.setAttribute('numFmtId', newId);
+        baseNumFmts.appendChild(newNf);
+        baseIds.add(newId);
+      } else {
+        offsets.numFmt[oldId] = oldId;
+        baseNumFmts.appendChild(baseDoc.importNode(nf, true));
+        baseIds.add(oldId);
+      }
+    }
+    baseNumFmts.setAttribute('count', String(baseNumFmts.children.length));
+  }
+
+  // fonts / fills / borders -- simple positional append
+  for (const tag of ['fonts', 'fills', 'borders']) {
+    const baseParent = baseDoc.getElementsByTagName(tag)[0];
+    const inputParent = inputDoc.getElementsByTagName(tag)[0];
+    if (baseParent && inputParent) {
+      for (const child of Array.from(inputParent.children)) {
+        baseParent.appendChild(baseDoc.importNode(child, true));
+      }
+      baseParent.setAttribute('count', String(baseParent.children.length));
+    }
+  }
+
+  // cellXfs (remap refs)
+  const baseCellXfs = baseDoc.getElementsByTagName('cellXfs')[0];
+  const inputCellXfs = inputDoc.getElementsByTagName('cellXfs')[0];
+  if (baseCellXfs && inputCellXfs) {
+    for (const xf of Array.from(inputCellXfs.children)) {
+      const newXf = baseDoc.importNode(xf, true);
+      if (newXf.hasAttribute('fontId')) {
+        const v = parseInt(newXf.getAttribute('fontId'));
+        if (!isNaN(v)) newXf.setAttribute('fontId', String(v + offsets.font));
+      }
+      if (newXf.hasAttribute('fillId')) {
+        const v = parseInt(newXf.getAttribute('fillId'));
+        if (!isNaN(v)) newXf.setAttribute('fillId', String(v + offsets.fill));
+      }
+      if (newXf.hasAttribute('borderId')) {
+        const v = parseInt(newXf.getAttribute('borderId'));
+        if (!isNaN(v)) newXf.setAttribute('borderId', String(v + offsets.border));
+      }
+      if (newXf.hasAttribute('numFmtId')) {
+        const oldNum = newXf.getAttribute('numFmtId');
+        if (offsets.numFmt[oldNum] !== undefined) newXf.setAttribute('numFmtId', offsets.numFmt[oldNum]);
+      }
+      baseCellXfs.appendChild(newXf);
+    }
+    baseCellXfs.setAttribute('count', String(baseCellXfs.children.length));
+  }
+
+  return offsets;
+}
+
+function inlineStringsAndRemapStyles(sheetXml, shared, styleOffset) {
+  const doc = parseXml(sheetXml);
+  const cells = Array.from(doc.getElementsByTagName('c'));
+  for (const c of cells) {
+    if (c.getAttribute('t') === 's') {
+      const v = Array.from(c.children).find(ch => ch.localName === 'v');
+      if (v && v.textContent !== null) {
+        const idx = parseInt(v.textContent);
+        if (!isNaN(idx) && idx >= 0 && idx < shared.length) {
+          const textVal = shared[idx];
+          c.setAttribute('t', 'inlineStr');
+          c.removeChild(v);
+          const is = doc.createElementNS(NS.MAIN, 'is');
+          const t = doc.createElementNS(NS.MAIN, 't');
+          if (textVal !== textVal.trim()) {
+            t.setAttribute('xml:space', 'preserve');
+          }
+          t.textContent = textVal;
+          is.appendChild(t);
+          c.appendChild(is);
+        }
+      }
+    }
+    if (styleOffset !== 0 && c.hasAttribute('s')) {
+      const s = parseInt(c.getAttribute('s'));
+      if (!isNaN(s)) c.setAttribute('s', String(s + styleOffset));
+    }
+  }
+  if (styleOffset !== 0) {
+    for (const col of Array.from(doc.getElementsByTagName('col'))) {
+      if (col.hasAttribute('style')) {
+        const v = parseInt(col.getAttribute('style'));
+        if (!isNaN(v)) col.setAttribute('style', String(v + styleOffset));
+      }
+    }
+    for (const row of Array.from(doc.getElementsByTagName('row'))) {
+      if (row.hasAttribute('s')) {
+        const v = parseInt(row.getAttribute('s'));
+        if (!isNaN(v)) row.setAttribute('s', String(v + styleOffset));
+      }
+    }
+  }
+  return serializeXml(doc);
+}
+
+function safeSheetName(raw, used) {
+  let s = (raw || '').replace(/[:\\\/\?\*\[\]]/g, '_').trim();
+  if (!s) s = 'Sheet';
+  s = s.substring(0, 31);
+  const base = s;
+  let n = 1;
+  while (used.has(s)) {
+    n++;
+    const suffix = ` (${n})`;
+    s = (base.substring(0, 31 - suffix.length) + suffix).substring(0, 31);
+  }
+  used.add(s);
+  return s;
+}
+
+function makeDefaultStyles() {
+  return parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="${NS.MAIN}">
+<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>
+</styleSheet>`);
+}
+
+function buildWorkbookXml(entries) {
+  const doc = parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="${NS.MAIN}" xmlns:r="${NS.R}"><sheets/></workbook>`);
+  const sheets = doc.getElementsByTagName('sheets')[0];
+  entries.forEach((e, i) => {
+    const s = doc.createElementNS(NS.MAIN, 'sheet');
+    s.setAttribute('name', e.name);
+    s.setAttribute('sheetId', String(i + 1));
+    s.setAttributeNS(NS.R, 'r:id', `rId${i + 1}`);
+    sheets.appendChild(s);
+  });
+  return serializeXml(doc);
+}
+
+function buildWorkbookRelsXml(entries, hasStyles, hasTheme) {
+  const doc = parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS.RELS}"/>`);
+  const root = doc.documentElement;
+  let nextId = 1;
+  entries.forEach((e, i) => {
+    const r = doc.createElementNS(NS.RELS, 'Relationship');
+    r.setAttribute('Id', `rId${nextId++}`);
+    r.setAttribute('Type', REL_TYPE.WORKSHEET);
+    r.setAttribute('Target', `worksheets/sheet${i + 1}.xml`);
+    root.appendChild(r);
+  });
+  if (hasTheme) {
+    const r = doc.createElementNS(NS.RELS, 'Relationship');
+    r.setAttribute('Id', `rId${nextId++}`);
+    r.setAttribute('Type', REL_TYPE.THEME);
+    r.setAttribute('Target', 'theme/theme1.xml');
+    root.appendChild(r);
+  }
+  if (hasStyles) {
+    const r = doc.createElementNS(NS.RELS, 'Relationship');
+    r.setAttribute('Id', `rId${nextId++}`);
+    r.setAttribute('Type', REL_TYPE.STYLES);
+    r.setAttribute('Target', 'styles.xml');
+    root.appendChild(r);
+  }
+  return serializeXml(doc);
+}
+
+function buildContentTypesXml(sheetCount, hasStyles, hasTheme) {
+  const doc = parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${NS.CT}"/>`);
+  const root = doc.documentElement;
+  const def = (ext, type) => {
+    const d = doc.createElementNS(NS.CT, 'Default');
+    d.setAttribute('Extension', ext); d.setAttribute('ContentType', type);
+    root.appendChild(d);
+  };
+  const ovr = (partName, type) => {
+    const o = doc.createElementNS(NS.CT, 'Override');
+    o.setAttribute('PartName', partName); o.setAttribute('ContentType', type);
+    root.appendChild(o);
+  };
+  def('rels', 'application/vnd.openxmlformats-package.relationships+xml');
+  def('xml', 'application/xml');
+  ovr('/xl/workbook.xml', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml');
+  for (let i = 0; i < sheetCount; i++) {
+    ovr(`/xl/worksheets/sheet${i + 1}.xml`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');
+  }
+  if (hasTheme) ovr('/xl/theme/theme1.xml', 'application/vnd.openxmlformats-officedocument.theme+xml');
+  if (hasStyles) ovr('/xl/styles.xml', 'application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml');
+  return serializeXml(doc);
+}
+
+function buildRootRelsXml() {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS.RELS}">
+<Relationship Id="rId1" Type="${REL_TYPE.OFFICE}" Target="xl/workbook.xml"/>
+</Relationships>`;
+}
+
+async function mergeWorkbooks(files, progressCb) {
+  let baseStylesDoc = null;
+  let themeBytes = null;
+  const sheetEntries = [];
+  const usedNames = new Set();
+  const sourceMapping = [];
+
+  for (let i = 0; i < files.length; i++) {
+    if (progressCb) progressCb(i / files.length, `Reading ${files[i].name}`);
+    const buf = await files[i].arrayBuffer();
+    const zip = await JSZip.loadAsync(buf);
+
+    let styleOffset = 0;
+    if (i === 0) {
+      const themeFile = zip.file('xl/theme/theme1.xml');
+      themeBytes = themeFile ? await themeFile.async('uint8array') : null;
+      const stylesFile = zip.file('xl/styles.xml');
+      baseStylesDoc = stylesFile ? parseXml(await stylesFile.async('string')) : makeDefaultStyles();
+    } else {
+      const stylesFile = zip.file('xl/styles.xml');
+      if (stylesFile && baseStylesDoc) {
+        const inputStylesDoc = parseXml(await stylesFile.async('string'));
+        const preCount = countChildren(baseStylesDoc, 'cellXfs');
+        appendStyles(baseStylesDoc, inputStylesDoc);
+        styleOffset = preCount;
+      }
+    }
+
+    const shared = await loadSharedStringsFromZip(zip);
+    const sheets = await listSheetsInZip(zip);
+    for (const { name, path } of sheets) {
+      const sheetFile = zip.file(path);
+      if (!sheetFile) continue;
+      const sheetXml = await sheetFile.async('string');
+      const remapped = inlineStringsAndRemapStyles(sheetXml, shared, styleOffset);
+      const finalName = safeSheetName(name, usedNames);
+      sheetEntries.push({ name: finalName, xml: remapped });
+      sourceMapping.push({ name: finalName, originalName: name, source: files[i].name });
+    }
+  }
+
+  if (progressCb) progressCb(0.9, 'Assembling workbook');
+
+  const out = new JSZip();
+  out.file('[Content_Types].xml', buildContentTypesXml(sheetEntries.length, !!baseStylesDoc, !!themeBytes));
+  out.file('_rels/.rels', buildRootRelsXml());
+  out.file('xl/workbook.xml', buildWorkbookXml(sheetEntries));
+  out.file('xl/_rels/workbook.xml.rels', buildWorkbookRelsXml(sheetEntries, !!baseStylesDoc, !!themeBytes));
+  if (baseStylesDoc) out.file('xl/styles.xml', serializeXml(baseStylesDoc));
+  if (themeBytes) out.file('xl/theme/theme1.xml', themeBytes);
+  sheetEntries.forEach((e, idx) => {
+    out.file(`xl/worksheets/sheet${idx + 1}.xml`, e.xml);
+  });
+
+  const blob = await out.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 }
+  });
+
+  return { blob, sourceMapping };
+}
+
+/* ----- Merge UI ----- */
+async function mergeHandleFiles(fileList) {
+  const newFiles = Array.from(fileList).filter(f => /\.xlsx$/i.test(f.name));
+  if (newFiles.length === 0) {
+    alert('Please choose .xlsx files only.');
+    return;
+  }
+  // Add to state (skip duplicates by name+size)
+  for (const f of newFiles) {
+    const dup = state.mergeFiles.some(x => x.name === f.name && x.size === f.size);
+    if (!dup) state.mergeFiles.push(f);
+  }
+  // Read sheet names for each new file
+  state.mergePreview = [];
+  for (const f of state.mergeFiles) {
+    try {
+      const buf = await f.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', bookSheets: true });
+      state.mergePreview.push({ file: f, sheets: wb.SheetNames || [] });
+    } catch (err) {
+      state.mergePreview.push({ file: f, sheets: [], error: err.message });
+    }
+  }
+  mergeRenderFileList();
+  $('#merge-files-area').classList.remove('hidden');
+}
+
+function mergeRenderFileList() {
+  const list = $('#merge-files-list');
+  list.innerHTML = state.mergePreview.map((mp, idx) => `
+    <li>
+      <div class="file-info">
+        <div class="fn">${escapeHtml(mp.file.name)}</div>
+        <div class="meta">${mp.error ? 'error: ' + escapeHtml(mp.error) : `${mp.sheets.length} sheets · ${bytesFmt(mp.file.size)}`}</div>
+      </div>
+      <button class="remove-btn" data-idx="${idx}" type="button">Remove</button>
+    </li>`).join('');
+  list.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx);
+      state.mergeFiles.splice(idx, 1);
+      state.mergePreview.splice(idx, 1);
+      if (state.mergePreview.length === 0) $('#merge-files-area').classList.add('hidden');
+      else mergeRenderFileList();
+    });
+  });
+  $('#merge-to-review').disabled = state.mergePreview.length < 1;
+}
+
+function mergePopulateReview() {
+  // Compute the planned sheet list (with collision handling) for preview
+  const used = new Set();
+  const plan = [];
+  for (const mp of state.mergePreview) {
+    for (const sheetName of mp.sheets) {
+      const finalName = safeSheetName(sheetName, used);
+      plan.push({ source: mp.file.name, original: sheetName, final: finalName });
+    }
+  }
+  const totalSheets = plan.length;
+  const renamed = plan.filter(p => p.original !== p.final).length;
+  $('#merge-summary-chip').innerHTML = `
+    <span class="filename">${state.mergePreview.length} workbooks → 1 workbook</span>
+    <span class="sheets-count">${totalSheets} sheets${renamed ? ` · ${renamed} renamed` : ''}</span>`;
+  $('#merge-sheet-list').innerHTML = plan.map((p, i) => {
+    const renamedFlag = p.original !== p.final;
+    return `
+      <li>
+        <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+        <div style="flex:1;">
+          <div class="src">${escapeHtml(p.source)} → ${escapeHtml(p.original)}</div>
+          <div class="name ${renamedFlag ? 'fallback' : ''}">${escapeHtml(p.final)}${renamedFlag ? ' (renamed)' : ''}</div>
+        </div>
+      </li>`;
+  }).join('');
+  $('#merge-warnings').innerHTML = renamed > 0
+    ? `<div class="warn-banner">${renamed} sheet name${renamed > 1 ? 's' : ''} renamed to avoid collisions. Excel limits sheet names to 31 characters and forbids <code>: \\ / ? * [ ]</code>.</div>`
+    : '';
+  // Default output filename
+  const ts = new Date().toISOString().slice(0, 10);
+  $('#merge-out-name').value = `combined-${ts}.xlsx`;
+}
+
+async function mergeGenerate() {
+  $('#generate-merge-btn').disabled = true;
+  $('#back-to-merge-upload').disabled = true;
+  $('#merge-progress-shell').classList.remove('hidden');
+  $('#merge-progress-label').classList.remove('hidden');
+
+  try {
+    const result = await mergeWorkbooks(state.mergeFiles, (pct, msg) => {
+      $('#merge-progress-bar').style.width = Math.round(pct * 100) + '%';
+      $('#merge-progress-label').textContent = msg;
+    });
+    state.outputBlob = result.blob;
+    let outName = ($('#merge-out-name').value || 'combined').trim();
+    if (!/\.xlsx$/i.test(outName)) outName += '.xlsx';
+    outName = outName.replace(/[\\\/\:\*\?\"\<\>\|]/g, '_');
+    state.outputName = outName;
+    state.outputMimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+    populateDoneStep({
+      count: result.sourceMapping.length,
+      label: 'Sheets combined',
+      desc: 'Share the workbook via Gmail (or any app) using your phone\u2019s share sheet.',
+      extra: ''
+    });
+    showScreen('done');
+  } catch (err) {
+    console.error(err);
+    alert('Merge failed: ' + err.message);
+  } finally {
+    $('#generate-merge-btn').disabled = false;
+    $('#back-to-merge-upload').disabled = false;
+    $('#merge-progress-shell').classList.add('hidden');
+    $('#merge-progress-label').classList.add('hidden');
+    $('#merge-progress-bar').style.width = '0%';
+  }
+}
+
+/* =====================================================================
+ * DONE / SHARE (shared by both modes)
+ * ===================================================================== */
+function populateDoneStep({ count, label, desc, extra }) {
+  $('#result-count').textContent = count;
+  $('#result-label').textContent = label;
+  $('#result-fileinfo').textContent = `${state.outputName}  ·  ${bytesFmt(state.outputBlob.size)}`;
+  $('#done-desc').textContent = desc;
+  const file = new File([state.outputBlob], state.outputName, { type: state.outputMimeType });
+  const canShareFiles = navigator.canShare && navigator.canShare({ files: [file] });
+  const note = $('#share-note');
+  if (!canShareFiles) {
+    note.textContent = 'Share-with-file not available here — use Download.';
+    $('#share-btn').disabled = true;
+  } else {
+    note.textContent = 'Share opens your phone\u2019s app picker (Gmail, Drive, etc.)';
+    $('#share-btn').disabled = false;
+  }
+  if (extra) note.textContent += '  ·  ' + extra;
+}
+
+async function doShare() {
+  if (!state.outputBlob) return;
+  const file = new File([state.outputBlob], state.outputName, { type: state.outputMimeType });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: state.mode === 'split' ? 'Split workbook' : 'Combined workbook',
+        text: state.mode === 'split' ? 'Generated by SheetToolkit (split)' : 'Generated by SheetToolkit (combine)'
+      });
+    } else {
+      doDownload();
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      console.error(err);
+      alert('Share failed. Try Download instead.\n\n' + err.message);
+    }
+  }
+}
+
+function doDownload() {
+  if (!state.outputBlob) return;
+  const url = URL.createObjectURL(state.outputBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = state.outputName;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+}
+
+/* =====================================================================
+ * EVENT WIRING
+ * ===================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Mode tabs
+  $$('.mode-tab').forEach(btn => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+
+  // ----- SPLIT events -----
+  const splitFileInput = $('#split-file-input');
+  const splitDropzone = $('#split-dropzone');
+  splitDropzone.addEventListener('click', () => splitFileInput.click());
+  splitDropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); splitFileInput.click(); }
+  });
+  splitFileInput.addEventListener('change', (e) => splitHandleFile(e.target.files[0]));
+  ['dragenter', 'dragover'].forEach(ev => splitDropzone.addEventListener(ev, (e) => {
+    e.preventDefault(); splitDropzone.classList.add('drag');
+  }));
+  ['dragleave', 'drop'].forEach(ev => splitDropzone.addEventListener(ev, (e) => {
+    e.preventDefault(); splitDropzone.classList.remove('drag');
+  }));
+  splitDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    splitHandleFile(e.dataTransfer.files[0]);
+  });
+  $('#sheet-select').addEventListener('change', (e) => {
+    state.previewSheetIdx = parseInt(e.target.value, 10);
+    splitRenderGrid();
+    splitUpdateSelectedBar();
+  });
+  $('#grid-table').addEventListener('click', (e) => {
+    const td = e.target.closest('td[data-addr]');
+    if (!td) return;
+    splitSelectAddr(td.dataset.addr);
+    $('#addr-input').value = td.dataset.addr;
+  });
+  $('#addr-apply').addEventListener('click', () => {
+    const v = $('#addr-input').value.trim().toUpperCase();
+    if (!splitSelectAddr(v)) alert('Enter a valid cell address like D10');
+  });
+  $('#addr-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#addr-apply').click(); }
+  });
+  $('#back-to-upload').addEventListener('click', () => showScreen('upload'));
+  $('#to-confirm').addEventListener('click', () => {
+    splitPopulateConfirmStep();
+    showScreen('confirm');
+  });
+  $('#back-to-pick').addEventListener('click', () => showScreen('pick'));
+  $('#generate-split-btn').addEventListener('click', splitGenerate);
+
+  // ----- MERGE events -----
+  const mergeFileInput = $('#merge-file-input');
+  const mergeDropzone = $('#merge-dropzone');
+  mergeDropzone.addEventListener('click', () => mergeFileInput.click());
+  mergeDropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mergeFileInput.click(); }
+  });
+  mergeFileInput.addEventListener('change', (e) => {
+    mergeHandleFiles(e.target.files);
+    e.target.value = '';
+  });
+  ['dragenter', 'dragover'].forEach(ev => mergeDropzone.addEventListener(ev, (e) => {
+    e.preventDefault(); mergeDropzone.classList.add('drag');
+  }));
+  ['dragleave', 'drop'].forEach(ev => mergeDropzone.addEventListener(ev, (e) => {
+    e.preventDefault(); mergeDropzone.classList.remove('drag');
+  }));
+  mergeDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    mergeHandleFiles(e.dataTransfer.files);
+  });
+  $('#merge-add-more').addEventListener('click', () => mergeFileInput.click());
+  $('#merge-to-review').addEventListener('click', () => {
+    if (state.mergePreview.length < 1) return;
+    mergePopulateReview();
+    showScreen('review');
+  });
+  $('#back-to-merge-upload').addEventListener('click', () => showScreen('upload'));
+  $('#generate-merge-btn').addEventListener('click', mergeGenerate);
+
+  // ----- DONE events (shared) -----
+  $('#share-btn').addEventListener('click', doShare);
+  $('#download-btn').addEventListener('click', doDownload);
+  $('#restart-btn').addEventListener('click', () => setMode(state.mode));
+
+  // Initial render
+  setMode('split');
+});
+</script>
+</body>
+</html>
